@@ -17,6 +17,7 @@
 package com.hazelcast.internal.serialization.impl.compact;
 
 import com.hazelcast.config.CompactSerializationConfig;
+import com.hazelcast.config.JavaSerializationFilterConfig;
 import com.hazelcast.config.SerializationConfig;
 import com.hazelcast.core.HazelcastInstance;
 import com.hazelcast.internal.serialization.Data;
@@ -34,6 +35,7 @@ import example.serialization.MainDTO;
 import example.serialization.NamedDTO;
 import example.serialization.AllFieldsDTO;
 import example.serialization.SerializableEmployeeDTO;
+import org.assertj.core.api.Assertions;
 
 import javax.annotation.Nonnull;
 import java.math.BigDecimal;
@@ -347,7 +349,7 @@ public final class CompactTestUtil {
     public static Collection<Schema> getSchemasFor(Class<?>... classes) {
         CompactStreamSerializer compactStreamSerializer = mock(CompactStreamSerializer.class);
         when(compactStreamSerializer.canBeSerializedAsCompact(any())).thenReturn(true);
-        ReflectiveCompactSerializer serializer = new ReflectiveCompactSerializer(compactStreamSerializer, null, null);
+        ReflectiveCompactSerializer serializer = new ReflectiveCompactSerializer(compactStreamSerializer);
         ArrayList<Schema> schemas = new ArrayList<>(classes.length);
         for (Class<?> clazz : classes) {
             SchemaWriter writer = new SchemaWriter(clazz.getName());
@@ -359,5 +361,9 @@ public final class CompactTestUtil {
             schemas.add(writer.build());
         }
         return schemas;
+    }
+
+    public static void assertZeroConfigFilter(SerializationConfig actual, JavaSerializationFilterConfig expected) {
+        Assertions.assertThat(actual.getCompactSerializationConfig().getZeroConfigFilter()).isEqualTo(expected);
     }
 }
