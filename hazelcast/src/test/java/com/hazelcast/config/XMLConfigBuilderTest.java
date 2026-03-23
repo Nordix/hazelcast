@@ -3221,6 +3221,48 @@ public class XMLConfigBuilderTest extends AbstractConfigBuilderTest {
     }
 
     @Override
+    public void testCompactSerialization_zeroConfigRestrictions() {
+        String xml = HAZELCAST_START_TAG + "<serialization>\n"
+                + "    <compact-serialization>\n"
+                + "        <zero-config-filter>\n"
+                + "            <whitelist>\n"
+                + "                <class>com.acme.MyClass</class>\n"
+                + "                <package>com.acme.package</package>\n"
+                + "                <prefix>com.acme.prefix.</prefix>\n"
+                + "            </whitelist>\n"
+                + "            <blacklist>\n"
+                + "                <class>com.acme.MyClass2</class>\n"
+                + "                <package>com.acme.package2</package>\n"
+                + "                <prefix>com.acme.prefix2.</prefix>\n"
+                + "            </blacklist>\n"
+                + "        </zero-config-filter>\n"
+                + "    </compact-serialization>\n"
+                + "</serialization>\n" + HAZELCAST_END_TAG;
+
+        SerializationConfig config = buildConfig(xml).getSerializationConfig();
+        CompactTestUtil.verifySerializationServiceBuilds(config);
+        ClassFilter expectedWhitelist = new ClassFilter().addClasses("com.acme.MyClass").addPackages("com.acme.package")
+                                                         .addPrefixes("com.acme.prefix.");
+        ClassFilter expectedBlacklist = new ClassFilter().addClasses("com.acme.MyClass2").addPackages("com.acme.package2")
+                                                         .addPrefixes("com.acme.prefix2.");
+        CompactTestUtil.assertZeroConfigFilter(config,
+                new JavaSerializationFilterConfig().setWhitelist(expectedWhitelist).setBlacklist(expectedBlacklist));
+    }
+
+    @Override
+    public void testCompactSerialization_zeroConfigDefaultsDisabled() {
+        String xml = HAZELCAST_START_TAG + "<serialization>\n"
+                + "    <compact-serialization>\n"
+                + "        <zero-config-filter defaults-disabled=\"true\"/>\n"
+                + "    </compact-serialization>\n"
+                + "</serialization>\n" + HAZELCAST_END_TAG;
+
+        SerializationConfig config = buildConfig(xml).getSerializationConfig();
+        CompactTestUtil.verifySerializationServiceBuilds(config);
+        CompactTestUtil.assertZeroConfigFilter(config, new JavaSerializationFilterConfig().setDefaultsDisabled(true));
+    }
+
+    @Override
     @Test
     public void testAllowOverrideDefaultSerializers() {
         String xml = HAZELCAST_START_TAG

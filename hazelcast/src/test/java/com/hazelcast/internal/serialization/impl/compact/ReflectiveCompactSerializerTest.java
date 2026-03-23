@@ -18,7 +18,7 @@ package com.hazelcast.internal.serialization.impl.compact;
 
 import com.hazelcast.config.ClassFilter;
 import com.hazelcast.config.CompactSerializationConfig;
-import com.hazelcast.internal.serialization.InternalSerializationService;
+import com.hazelcast.internal.serialization.impl.ExtraReflectiveCompactSerializationRestrictions;
 import com.hazelcast.internal.serialization.impl.TestAccessors;
 import com.hazelcast.nio.ObjectDataInput;
 import com.hazelcast.nio.ObjectDataOutput;
@@ -35,13 +35,13 @@ import java.util.Objects;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
 
 @RunWith(HazelcastParallelClassRunner.class)
 @Category({QuickTest.class, ParallelJVMTest.class})
 public class ReflectiveCompactSerializerTest {
 
-    public ReflectiveCompactSerializerTest() throws IOException {
+    public ReflectiveCompactSerializerTest()
+            throws IOException {
     }
 
     public static class ExampleDto {
@@ -84,20 +84,20 @@ public class ReflectiveCompactSerializerTest {
 
     @Test
     public void writeClassBlockedThrows() {
-        assertThatThrownBy(() -> serialize(obj, thisClassFilter(), null))
-            .isInstanceOf(ReflectiveCompactSerializationUnsupportedException.class);
+        assertThatThrownBy(() -> serialize(obj, thisClassFilter(), null)).isInstanceOf(
+                ReflectiveCompactSerializationUnsupportedException.class);
     }
 
     @Test
     public void writeOtherClassAllowedThrows() {
-        assertThatThrownBy(() -> serialize(obj, null, otherClassFilter()))
-                .isInstanceOf(ReflectiveCompactSerializationUnsupportedException.class);
+        assertThatThrownBy(() -> serialize(obj, null, otherClassFilter())).isInstanceOf(
+                ReflectiveCompactSerializationUnsupportedException.class);
     }
 
     @Test
     public void writeClassBlockedAndAllowedThrows() {
-        assertThatThrownBy(() -> serialize(obj, thisClassFilter(), thisClassFilter()))
-                .isInstanceOf(ReflectiveCompactSerializationUnsupportedException.class);
+        assertThatThrownBy(() -> serialize(obj, thisClassFilter(), thisClassFilter())).isInstanceOf(
+                ReflectiveCompactSerializationUnsupportedException.class);
     }
 
     @Test
@@ -106,46 +106,51 @@ public class ReflectiveCompactSerializerTest {
     }
 
     @Test
-    public void readWithoutBlocklist() throws IOException {
+    public void readWithoutBlocklist()
+            throws IOException {
         assertThat(deserialize(serializedObj, null, null)).isEqualTo(obj);
     }
 
     @Test
-    public void readOtherClassBlocked() throws IOException {
+    public void readOtherClassBlocked()
+            throws IOException {
         assertThat(deserialize(serializedObj, otherClassFilter(), null)).isEqualTo(obj);
     }
 
     @Test
-    public void readClassBlockedThrows() {
-        assertThatThrownBy(() -> deserialize(serializedObj, thisClassFilter(), null))
-            .isInstanceOf(ReflectiveCompactSerializationUnsupportedException.class);
+    public void readClassBlockedReturnsGenericRecord()
+            throws IOException {
+        assertThat(deserialize(serializedObj, thisClassFilter(), null)).isInstanceOf(DeserializedGenericRecord.class);
     }
 
     @Test
-    public void readClassBlockedAndAllowedThrows() {
-        assertThatThrownBy(() -> deserialize(serializedObj, thisClassFilter(), thisClassFilter()))
-                .isInstanceOf(ReflectiveCompactSerializationUnsupportedException.class);
+    public void readClassBlockedAndAllowedReturnsGenericRecord()
+            throws IOException {
+        assertThat(deserialize(serializedObj, thisClassFilter(), thisClassFilter())).isInstanceOf(
+                DeserializedGenericRecord.class);
     }
 
     @Test
-    public void readOtherClassBlockedAndThisClassAllowed() throws IOException {
+    public void readOtherClassBlockedAndThisClassAllowed()
+            throws IOException {
         assertThat(deserialize(serializedObj, otherClassFilter(), thisClassFilter())).isEqualTo(obj);
     }
 
     @Test
-    public void readOtherClassAllowed() {
-        assertThatThrownBy(() -> deserialize(serializedObj, null, otherClassFilter()))
-                .isInstanceOf(ReflectiveCompactSerializationUnsupportedException.class);
+    public void readOtherClassAllowed()
+            throws IOException {
+        assertThat(deserialize(serializedObj, null, otherClassFilter())).isInstanceOf(DeserializedGenericRecord.class);
     }
 
     @Test
-    public void readEmptyAllowList() {
-        assertThatThrownBy(() -> deserialize(serializedObj, null, new ClassFilter()))
-                .isInstanceOf(ReflectiveCompactSerializationUnsupportedException.class);
+    public void readEmptyAllowList()
+            throws IOException {
+        assertThat(deserialize(serializedObj, null, new ClassFilter())).isInstanceOf(DeserializedGenericRecord.class);
     }
 
     @Test
-    public void readClassAllowed() throws IOException {
+    public void readClassAllowed()
+            throws IOException {
         assertThat(deserialize(serializedObj, null, thisClassFilter())).isEqualTo(obj);
     }
 
@@ -157,25 +162,22 @@ public class ReflectiveCompactSerializerTest {
         return new ClassFilter().addClasses(ExampleDto.class.getName());
     }
 
-    private byte[] serialize(Object obj, ClassFilter blockList, ClassFilter allowList) throws IOException {
+    private byte[] serialize(Object obj, ClassFilter blockList, ClassFilter allowList)
+            throws IOException {
         CompactStreamSerializer compactStreamSerializer = getCompactStreamSerializer(blockList, allowList);
-        ObjectDataOutput out = TestAccessors.createByteArrayObjectDataOutput(mock(InternalSerializationService.class));
+        ObjectDataOutput out = TestAccessors.createByteArrayObjectDataOutput(null);
         compactStreamSerializer.write(out, obj);
         return out.toByteArray();
     }
 
-    private Object deserialize(byte[] data, ClassFilter blockList, ClassFilter allowList) throws IOException {
-        ObjectDataInput in = TestAccessors.createByteArrayObjectDataInput(mock(InternalSerializationService.class), data);
+    private Object deserialize(byte[] data, ClassFilter blockList, ClassFilter allowList)
+            throws IOException {
+        ObjectDataInput in = TestAccessors.createByteArrayObjectDataInput(null, data);
         return getCompactStreamSerializer(blockList, allowList).read(in);
     }
 
     private CompactStreamSerializer getCompactStreamSerializer(ClassFilter blockList, ClassFilter allowList) {
-        return new CompactStreamSerializer(null,
-                new CompactSerializationConfig(), null, schemaService, null, blockList, allowList) {
-            @Override
-            public boolean canBeSerializedAsCompact(Class<?> clazz) {
-                return true;
-            }
-        };
+        return new CompactStreamSerializer(cls -> CompactStreamSerializerAdapter.class, new CompactSerializationConfig(), null,
+                schemaService, null, new ExtraReflectiveCompactSerializationRestrictions(allowList, blockList, null));
     }
 }
