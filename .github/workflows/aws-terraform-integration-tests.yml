@@ -43,8 +43,8 @@ jobs:
         run: |
           cd hazelcast
           mvn clean install -DskipTests -Dcheckstyle.skip
-          find hazelcast/target -maxdepth 1 -name 'hazelcast-*.jar' ! -name 'hazelcast-*-*.jar' -print
-          find hazelcast/target -maxdepth 1 -name 'hazelcast-*.jar' ! -name 'hazelcast-*-*.jar' -exec cp {} ~/hazelcast.jar \;
+          find hazelcast/target -maxdepth 1 -name 'hazelcast-*.jar' ! -name 'hazelcast-*-sources.jar' ! -name 'hazelcast-*-tests.jar' -print  | grep -z .
+          find hazelcast/target -maxdepth 1 -name 'hazelcast-*.jar' ! -name 'hazelcast-*-sources.jar' ! -name 'hazelcast-*-tests.jar' -exec cp {} ~/hazelcast.jar \;
 
       # INSTALL TERRAFORM
       - name : Set-up Terraform
