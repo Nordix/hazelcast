@@ -3294,6 +3294,10 @@
                   }
                 }
               }
+            },
+            "zero-config-filter": {
+              "$ref": "#/definitions/JavaSerializationFilter",
+              "description": "Beta API. Configure blacklisting and whitelisting for restricting zero-config compact serialization."
             }
           }
         }
@@ -3314,6 +3318,23 @@
         "factory-id",
         "class-name"
       ]
+    },
+    "JavaSerializationFilter": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Allows to configure blacklisting and whitelisting for deserialized classes when Java serialization is used.",
+      "properties": {
+        "defaults-disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "whitelist": {
+          "$ref": "#/definitions/ClassFilter"
+        },
+        "blacklist": {
+          "$ref": "#/definitions/ClassFilter"
+        }
+      }
     },
     "ClassFilter": {
       "type": "object",
