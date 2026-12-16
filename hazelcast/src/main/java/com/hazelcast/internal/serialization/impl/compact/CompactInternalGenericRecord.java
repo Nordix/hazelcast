@@ -826,6 +826,7 @@ public class CompactInternalGenericRecord extends CompactGenericRecord implement
             int itemCount = in.readInt();
             int dataStartPosition = in.position();
             T[] values = constructor.apply(itemCount);
+            Class<?> componentType = values.getClass().getComponentType();
 
             OffsetReader offsetReader = OffsetReader.readerFor(dataLength);
             int offsetsPosition = dataStartPosition + dataLength;
@@ -833,7 +834,15 @@ public class CompactInternalGenericRecord extends CompactGenericRecord implement
                 int offset = offsetReader.read(in, offsetsPosition, i);
                 if (offset != NULL_ARRAY_LENGTH) {
                     in.position(offset + dataStartPosition);
-                    values[i] = reader.read(in);
+                    T value = reader.read(in);
+                    if (value instanceof GenericRecord && !componentType.isInstance(value)) {
+                        // The element was restricted and read as a GenericRecord, so it cannot be
+                        // stored in the typed array. Signal the fallback to GenericRecord.
+                        throw new ReflectiveCompactSerializationUnsupportedException(String.format(
+                                "Array element at index '%s' is of type '%s' but the array has component type '%s'",
+                                i, value.getClass().getName(), componentType.getName()));
+                    }
+                    values[i] = value;
                 }
             }
             return values;

@@ -282,7 +282,26 @@ public class RecordSerializationTest extends HazelcastTestSupport {
         assertThat(((GenericRecord) read).getString("other")).isEqualTo("value");
     }
 
+    @Test
+    public void testReadingRecord_whenArrayElementTypeNameIsRestricted() {
+        SerializationService serializationService = CompactTestUtil.createSerializationService();
+        // java.util.ArrayList is restricted, so it is read as a GenericRecord
+        GenericRecord restrictedElement = GenericRecordBuilder.compact("java.util.ArrayList").setInt32("m", 1).build();
+        GenericRecord outer = GenericRecordBuilder.compact(ArrayOuter.class.getName())
+                .setArrayOfGenericRecord("inners", new GenericRecord[]{restrictedElement})
+                .setString("other", "x")
+                .build();
+
+        Object read = serializationService.toObject(serializationService.toData(outer));
+
+        assertThat(read).isInstanceOf(GenericRecord.class);
+        assertThat(((GenericRecord) read).getString("other")).isEqualTo("x");
+    }
+
     private record Inner(int m) {
+    }
+
+    private record ArrayOuter(Inner[] inners, String other) {
     }
 
     private record NullFirstOuter(String other, Inner inner) {

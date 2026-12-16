@@ -46,6 +46,9 @@ public final class JavaRecordReader {
                 components[i] = componentReaderWriters[i].readComponent(compactReader, schema);
             }
             return recordConstructor.newInstance(components);
+        } catch (ReflectiveCompactSerializationUnsupportedException e) {
+            // Fallback signal, must reach CompactStreamSerializer unwrapped
+            throw e;
         } catch (Exception e) {
             if (e instanceof IllegalArgumentException) {
                 verifyReflectiveSerializationSupported(components);
