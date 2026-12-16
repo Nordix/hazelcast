@@ -249,6 +249,45 @@ public class RecordSerializationTest extends HazelcastTestSupport {
         assertThat(objectCopy).isEqualTo(object);
     }
 
+    @Test
+    public void testReadingRecord_whenNullComponentPrecedesRestrictedNestedType() {
+        SerializationService serializationService = CompactTestUtil.createSerializationService();
+        // java.util.ArrayList is restricted, so it is read as a GenericRecord
+        GenericRecord restrictedInner = GenericRecordBuilder.compact("java.util.ArrayList").setInt32("m", 1).build();
+        GenericRecord outer = GenericRecordBuilder.compact(NullFirstOuter.class.getName())
+                .setString("other", null)
+                .setGenericRecord("inner", restrictedInner)
+                .build();
+
+        Object read = serializationService.toObject(serializationService.toData(outer));
+
+        assertThat(read).isInstanceOf(GenericRecord.class);
+        GenericRecord readRecord = (GenericRecord) read;
+        assertThat(readRecord.getString("other")).isNull();
+        assertThat(readRecord.getGenericRecord("inner")).isNotNull();
+    }
+
+    @Test
+    public void testReadingRecord_whenNonNullComponentPrecedesRestrictedNestedType() {
+        SerializationService serializationService = CompactTestUtil.createSerializationService();
+        GenericRecord restrictedInner = GenericRecordBuilder.compact("java.util.ArrayList").setInt32("m", 1).build();
+        GenericRecord outer = GenericRecordBuilder.compact(NullFirstOuter.class.getName())
+                .setString("other", "value")
+                .setGenericRecord("inner", restrictedInner)
+                .build();
+
+        Object read = serializationService.toObject(serializationService.toData(outer));
+
+        assertThat(read).isInstanceOf(GenericRecord.class);
+        assertThat(((GenericRecord) read).getString("other")).isEqualTo("value");
+    }
+
+    private record Inner(int m) {
+    }
+
+    private record NullFirstOuter(String other, Inner inner) {
+    }
+
     private record RecordWithUnsupportedField(LinkedList<String> list) {
     }
 

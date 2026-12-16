@@ -57,7 +57,7 @@ public final class JavaRecordReader {
     private void verifyReflectiveSerializationSupported(Object[] components) {
         for (int i = 0; i < componentReaderWriters.length; i++) {
             if (components[i] == null) {
-                break;
+                continue;
             }
             Class<?> componentClass = components[i].getClass();
             Class<?> expectedType = recordConstructor.getParameterTypes()[i];
