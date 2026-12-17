@@ -73,7 +73,8 @@ public class NestedReflectiveRestrictionTest {
     private Config createConfig() {
         Config config = HazelcastTestSupport.smallInstanceConfigWithoutJetAndMetrics();
         addToCompactSerializationAllowList(config.getSerializationConfig(),
-                TestDto.class, TestRecordDto.class, LongWrapper.class, MyInterface.class);
+                TestDto.class, TestRecordDto.class, LongWrapper.class, MyInterface.class,
+                ArrayOuterDto.class, SimpleDto.class);
         return config;
     }
 
@@ -129,6 +130,23 @@ public class NestedReflectiveRestrictionTest {
 
         assertThat(clientMap.get(0)).isEqualTo(unrestrictedObject);
         assertThat(clientMap.get(1)).isEqualTo(restrictedPair.getKey());
+    }
+
+    @Test
+    public void testReadingClassWhenArrayElementTypeNameIsRestricted() {
+        IMap<Integer, Object> clientMap = client.getMap("arrayRestricted");
+        IMap<Integer, Object> memberMap = member.getMap("arrayRestricted");
+
+        // java.util.ArrayList is restricted, so it is read as a GenericRecord
+        GenericRecord restrictedElement = GenericRecordBuilder.compact("java.util.ArrayList").setInt32("m", 1).build();
+        clientMap.set(0, GenericRecordBuilder.compact(ArrayOuterDto.class.getName())
+                .setString("other", "x")
+                .setArrayOfGenericRecord("inners", new GenericRecord[]{restrictedElement})
+                .build());
+
+        Object fromMember = memberMap.get(0);
+        assertThat(fromMember).isInstanceOf(GenericRecord.class);
+        assertThat(((GenericRecord) fromMember).getString("other")).isEqualTo("x");
     }
 
     private GenericRecord intWrapperGenericRecord(Class<?> topClazz, String otherField, int n) {
@@ -209,5 +227,22 @@ public class NestedReflectiveRestrictionTest {
     }
 
     public record TestRecordDto(MyInterface wrapped, String otherField) {
+    }
+
+    public static class SimpleDto {
+        private int m;
+
+        @SuppressWarnings("unused")
+        public SimpleDto() {
+        }
+    }
+
+    public static class ArrayOuterDto {
+        private SimpleDto[] inners;
+        private String other;
+
+        @SuppressWarnings("unused")
+        public ArrayOuterDto() {
+        }
     }
 }

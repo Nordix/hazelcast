@@ -46,6 +46,9 @@ public final class JavaRecordReader {
                 components[i] = componentReaderWriters[i].readComponent(compactReader, schema);
             }
             return recordConstructor.newInstance(components);
+        } catch (ReflectiveCompactSerializationUnsupportedException e) {
+            // Fallback signal, must reach CompactStreamSerializer unwrapped
+            throw e;
         } catch (Exception e) {
             if (e instanceof IllegalArgumentException) {
                 verifyReflectiveSerializationSupported(components);
@@ -57,7 +60,7 @@ public final class JavaRecordReader {
     private void verifyReflectiveSerializationSupported(Object[] components) {
         for (int i = 0; i < componentReaderWriters.length; i++) {
             if (components[i] == null) {
-                break;
+                continue;
             }
             Class<?> componentClass = components[i].getClass();
             Class<?> expectedType = recordConstructor.getParameterTypes()[i];
