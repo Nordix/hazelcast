@@ -518,18 +518,13 @@ public class ConfigXmlGenerator {
         }
         gen.node("check-class-def-errors", c.isCheckClassDefErrors());
         JavaSerializationFilterConfig javaSerializationFilterConfig = c.getJavaSerializationFilterConfig();
-        if (javaSerializationFilterConfig != null) {
-            gen.open("java-serialization-filter", "defaults-disabled", javaSerializationFilterConfig.isDefaultsDisabled());
-            appendFilterList(gen, "blacklist", javaSerializationFilterConfig.getBlacklist());
-            appendFilterList(gen, "whitelist", javaSerializationFilterConfig.getWhitelist());
-            gen.close();
-        }
-
+        ConfigXmlGeneratorHelper.appendClassFilter(gen, "java-serialization-filter", javaSerializationFilterConfig);
         ConfigXmlGeneratorHelper.compactSerialization(gen, c.getCompactSerializationConfig());
 
         // close serialization
         gen.close();
     }
+
 
     private static String classNameOrClass(String className, Class clazz) {
         return !isNullOrEmpty(className) ? className
@@ -1174,23 +1169,6 @@ public class ConfigXmlGenerator {
             String className = value instanceof String ? (String) value : value.getClass().getName();
             gen.node(elementName, className, "factory-id", factory.getKey().toString());
         }
-    }
-
-    private static void appendFilterList(XmlGenerator gen, String listName, ClassFilter classFilterList) {
-        if (classFilterList.isEmpty()) {
-            return;
-        }
-        gen.open(listName);
-        for (String className : classFilterList.getClasses()) {
-            gen.node("class", className);
-        }
-        for (String packageName : classFilterList.getPackages()) {
-            gen.node("package", packageName);
-        }
-        for (String prefix : classFilterList.getPrefixes()) {
-            gen.node("prefix", prefix);
-        }
-        gen.close();
     }
 
     private static void integrityCheckerXmlGenerator(final XmlGenerator gen, final Config config) {
